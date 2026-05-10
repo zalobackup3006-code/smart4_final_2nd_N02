@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài Tập Tiếng Anh Vui Nhộn</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            min-height: 100vh;
+            color: #2d3748;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+        }
+        .btn-primary {
+            background: linear-gradient(to right, #4facfe 0%, #00f2fe 100%);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 15px rgba(0, 242, 254, 0.4);
+        }
+        .btn-option {
+            transition: all 0.2s;
+            border: 3px solid #e2e8f0;
+        }
+        .btn-option:hover {
+            border-color: #4facfe;
+            background-color: #f0f9ff;
+        }
+        .btn-option.selected {
+            border-color: #4facfe;
+            background-color: #e0f2fe;
+            font-weight: 800;
+        }
+        .word-pill {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .word-pill:hover {
+            transform: scale(1.05);
+            background-color: #fef08a;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px;}
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+        }
+        .pinned-reading {
+            border-left: 6px solid #f59e0b;
+            background-color: #fffbeb;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 flex items-center justify-center">
+
+    <!-- SCREEN 1: LOGIN -->
+    <div id="loginScreen" class="glass-panel w-full max-w-md p-8 text-center animate-fade-in">
+        <div class="text-6xl mb-4">🏫</div>
+        <h1 class="text-3xl font-black text-blue-600 mb-2">Chào Mừng Em!</h1>
+        <p class="text-gray-600 mb-6 font-semibold">Hãy nhập tên để bắt đầu bài học nhé</p>
+        <input type="text" id="studentName" placeholder="Nhập tên của em..." 
+               class="w-full text-xl p-4 border-4 border-blue-200 rounded-2xl mb-6 focus:outline-none focus:border-blue-400 font-bold text-center">
+        <button onclick="startApp()" class="btn-primary w-full text-white text-2xl font-black py-4 rounded-2xl shadow-lg">
+            BẮT ĐẦU NGAY 🚀
+        </button>
+    </div>
+
+    <!-- SCREEN 2: MAIN EXERCISE -->
+    <div id="mainScreen" class="glass-panel w-full max-w-4xl flex flex-col hidden h-[90vh]">
+        <!-- Header -->
+        <div class="flex flex-wrap items-center justify-between p-4 md:p-6 border-b-2 border-gray-100 bg-white rounded-t-[24px]">
+            <div>
+                <h2 class="text-xl font-black text-blue-600">Học sinh: <span id="displayStudentName" class="text-orange-500"></span></h2>
+                <div class="flex gap-4 text-sm font-bold mt-2">
+                    <span class="bg-blue-100 text-blue-700 px-2 py-1 rounded-lg">Tiến độ: <span id="progressText">0/0</span></span>
+                    <span class="bg-green-100 text-green-700 px-2 py-1 rounded-lg hidden md:inline">Đúng ngay: <span id="firstTryCount">0</span></span>
+                    <span class="bg-red-100 text-red-700 px-2 py-1 rounded-lg hidden md:inline">Cần ôn lại: <span id="reviewCount">0</span></span>
+                </div>
+            </div>
+            
+            <div class="relative flex items-center gap-2 mt-4 md:mt-0">
+                <select id="questionNav" onchange="jumpToQuestion()" class="text-lg font-bold p-2 border-2 border-blue-300 rounded-xl bg-blue-50 outline-none cursor-pointer max-w-[200px]">
+                    <!-- Options populated via JS -->
+                </select>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full bg-gray-200 h-2">
+            <div id="progressBar" class="bg-gradient-to-r from-green-400 to-blue-500 h-2 transition-all duration-500 w-0"></div>
+        </div>
+
+        <!-- Content Area -->
+        <div class="flex-1 overflow-y-auto p-4 md:p-6 bg-gray-50 flex flex-col gap-6" id="contentArea">
+            
+            <!-- Task Title -->
+            <div id="taskTitle" class="text-2xl font-black text-purple-600 border-b-2 border-purple-200 pb-2"></div>
+
+            <!-- Pinned Reading Section -->
+            <div id="readingSection" class="pinned-reading p-4 rounded-xl text-lg font-semibold text-gray-800 shadow-sm hidden">
+                <!-- Reading text goes here -->
+            </div>
+
+            <!-- Question Container -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border-2 border-gray-100">
+                <h3 id="questionText" class="text-2xl font-bold text-gray-800 mb-6 leading-relaxed"></h3>
+                
+                <!-- Dynamic Input Area -->
+                <div id="inputArea" class="w-full">
+                    <!-- Options/Blanks injected via JS -->
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Footer / Controls -->
+        <div class="p-4 md:p-6 border-t-2 border-gray-100 bg-white rounded-b-[24px] flex justify-end items-center gap-4">
+            <button id="checkBtn" onclick="checkAnswer()" class="btn-primary text-white text-xl font-black py-3 px-8 rounded-xl shadow-md w-full md:w-auto">
+                KIỂM TRA ✔️
+            </button>
+            <button id="nextBtn" onclick="goToNextUnanswered()" class="hidden bg-green-500 hover:bg-green-600 text-white text-xl font-black py-3 px-8 rounded-xl shadow-md transition-all w-full md:w-auto">
+                CÂU TIẾP THEO ➡️
+            </button>
+            <button id="finishBtn" onclick="showReport()" class="hidden bg-yellow-500 hover:bg-yellow-600 text-white text-xl font-black py-3 px-8 rounded-xl shadow-md transition-all w-full md:w-auto">
+                XEM BÁO CÁO 🏆
+            </button>
+        </div>
+    </div>
+
+    <!-- SCREEN 3: REPORT -->
+    <div id="reportScreen" class="glass-panel w-full max-w-5xl p-8 hidden h-[90vh] flex-col">
+        <div class="text-center mb-6">
+            <h1 class="text-4xl font-black text-blue-600 mb-2">Báo Cáo Kết Quả Học Tập</h1>
+            <p class="text-2xl font-bold text-gray-700">Học sinh: <span id="reportName" class="text-orange-500"></span></p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            <div class="bg-blue-100 p-4 rounded-xl text-center">
+                <p class="text-gray-600 font-bold">Tổng số câu</p>
+                <p class="text-3xl font-black text-blue-600" id="repTotal">0</p>
+            </div>
+            <div class="bg-green-100 p-4 rounded-xl text-center">
+                <p class="text-gray-600 font-bold">Đúng ngay lần đầu</p>
+                <p class="text-3xl font-black text-green-600" id="repFirstTry">0</p>
+            </div>
+            <div class="bg-red-100 p-4 rounded-xl text-center">
+                <p class="text-gray-600 font-bold">Sai ít nhất 1 lần</p>
+                <p class="text-3xl font-black text-red-600" id="repReview">0</p>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto bg-white rounded-xl shadow-inner p-4 border-2 border-gray-200">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-gray-100 text-gray-700 text-lg">
+                        <th class="p-3 border-b-2 font-black">Câu hỏi / Yêu cầu</th>
+                        <th class="p-3 border-b-2 font-black text-red-600">Đáp án sai đã chọn</th>
+                        <th class="p-3 border-b-2 font-black text-green-600">Đáp án đúng</th>
+                    </tr>
+                </thead>
+                <tbody id="reportTableBody" class="text-md font-semibold text-gray-700">
+                    <!-- Populated via JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- CUSTOM POPUP MODAL -->
+    <div id="customModal" class="fixed inset-0 modal-overlay z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+        <div id="modalBox" class="bg-white rounded-3xl p-8 max-w-lg w-[90%] text-center transform scale-95 transition-transform duration-300 shadow-2xl">
+            <div id="modalIcon" class="text-6xl mb-4"></div>
+            <h2 id="modalTitle" class="text-3xl font-black mb-4"></h2>
+            <p id="modalMessage" class="text-xl font-semibold text-gray-700 mb-6 leading-relaxed"></p>
+            <p id="modalTheory" class="text-lg bg-gray-100 p-4 rounded-xl text-gray-600 font-bold mb-6 text-left border-l-4 border-blue-400"></p>
+            <button onclick="closeModal()" id="modalBtn" class="w-full text-white text-xl font-black py-4 rounded-xl shadow-md transition-all"></button>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC & DATA -->
+    <script>
+        // --- 1. DATA (Cập nhật từ FINAL TERM REVIEW NO1.pdf) ---
+        const rawData = [
+            // TASK 2: ODD ONE OUT
+            { id: 1, type: 'mcq', task: 'Task 2. Odd one out. (Chọn từ khác loại)', q: 'A. sign | B. stop | C. turn left | D. turn right', correct: 'A. sign', theory: '"sign" (biển báo) là danh từ, các từ còn lại là động từ chỉ hành động (dừng lại, rẽ trái, rẽ phải).' },
+            { id: 2, type: 'mcq', task: 'Task 2. Odd one out.', q: 'A. turn | B. do | C. right | D. stop', correct: 'C. right', theory: '"right" (bên phải) chỉ hướng, các từ còn lại là động từ.' },
+            { id: 3, type: 'mcq', task: 'Task 2. Odd one out.', q: 'A. near | B. library | C. behind | D. opposite', correct: 'B. library', theory: '"library" (thư viện) là danh từ chỉ địa điểm, các từ còn lại là giới từ chỉ vị trí (gần, đằng sau, đối diện).' },
+            { id: 4, type: 'mcq', task: 'Task 2. Odd one out.', q: 'A. in front of | B. on | C. next to | D. stop', correct: 'D. stop', theory: '"stop" là động từ, các từ còn lại là cụm giới từ chỉ vị trí.' },
+            { id: 5, type: 'mcq', task: 'Task 2. Odd one out.', q: 'A. left | B. right | C. straight | D. turn', correct: 'D. turn', theory: '"turn" (rẽ) là động từ, các từ còn lại chỉ hướng đi (trái, phải, thẳng).' },
+            { id: 6, type: 'mcq', task: 'Task 2. Odd one out.', q: 'A. corner | B. bridge | C. behind | D. traffic lights', correct: 'C. behind', theory: '"behind" (phía sau) là giới từ, các từ còn lại là danh từ chỉ vật/nơi chốn (góc đường, cây cầu, đèn giao thông).' },
+            { id: 7, type: 'mcq', task: 'Task 2. Odd one out.', q: 'A. by | B. train | C. bus | D. taxi', correct: 'A. by', theory: '"by" là giới từ, các từ còn lại là danh từ chỉ phương tiện giao thông.' },
+            { id: 8, type: 'mcq', task: 'Task 2. Odd one out.', q: 'A. how | B. what | C. where | D. right', correct: 'D. right', theory: '"right" là danh từ/tính từ, các từ còn lại là từ để hỏi (How, What, Where).' },
+            { id: 9, type: 'mcq', task: 'Task 2. Odd one out.', q: 'A. subway | B. train | C. foot | D. motorbike', correct: 'C. foot', theory: '"foot" (chân) dùng với giới từ "on" (on foot), các từ còn lại là phương tiện dùng với "by".' },
+            { id: 10, type: 'mcq', task: 'Task 2. Odd one out.', q: 'A. strong | B. tall | C. sister | D. short', correct: 'C. sister', theory: '"sister" là danh từ chỉ người, các từ còn lại là tính từ miêu tả ngoại hình.' },
+            { id: 11, type: 'mcq', task: 'Task 2. Odd one out.', q: 'A. opposite | B. near | C. cousin | D. behind', correct: 'C. cousin', theory: '"cousin" là danh từ chỉ người, các từ còn lại là giới từ.' },
+            { id: 12, type: 'mcq', task: 'Task 2. Odd one out.', q: 'A. ears | B. eyes | C. feet | D. mouth', correct: 'C. feet', theory: '"feet" (bàn chân) không nằm trên khuôn mặt, các từ còn lại là bộ phận trên mặt/đầu.' },
+
+            // TASK 3: REORDER (Đã sửa lỗi gộp từ và chuẩn hoá dấu câu ở cuối)
+            { id: 13, type: 'reorder', task: 'Task 3. Put the words in order. (Sắp xếp từ thành câu hoàn chỉnh)', words: 'What/does/that/sign/mean?', correct: 'What does that sign mean?', theory: 'Hỏi ý nghĩa biển báo: What + does + that sign + mean?' },
+            { id: 14, type: 'reorder', task: 'Task 3. Put the words in order.', words: 'It/means/do/not/enter.', correct: 'It means do not enter.', theory: 'Chủ ngữ "It" đi với động từ thêm "s" (means).' },
+            { id: 15, type: 'reorder', task: 'Task 3. Put the words in order.', words: 'The/swimming/pool/is/in/front/of/the/stadium.', correct: 'The swimming pool is in front of the stadium.', theory: 'Cấu trúc chỉ vị trí: The + địa điểm 1 + is + giới từ (in front of) + the + địa điểm 2.' },
+            { id: 16, type: 'reorder', task: 'Task 3. Put the words in order.', words: 'Where/is/the/market?/It\'s/next/to/the/water/park.', correct: 'Where is the market? It\'s next to the water park.', theory: 'Hỏi đường: Where is...? / Trả lời: It\'s next to...' },
+            { id: 17, type: 'reorder', task: 'Task 3. Put the words in order.', words: 'How/do/I/get/to/the/library?', correct: 'How do I get to the library?', theory: 'Hỏi cách đi đến một nơi: How do I get to + địa điểm?' },
+            { id: 18, type: 'reorder', task: 'Task 3. Put the words in order.', words: 'Turn/right/at/the/traffic/lights./Then,/go/straight./It\'s/on/the/left.', correct: 'Turn right at the traffic lights. Then, go straight. It\'s on the left.', theory: 'Chỉ đường: Turn right (rẽ phải), go straight (đi thẳng), on the left (ở bên trái).' },
+            { id: 19, type: 'reorder', task: 'Task 3. Put the words in order.', words: 'Go/straight./Then,/turn/right./The/park/is/on/the/right.', correct: 'Go straight. Then, turn right. The park is on the right.', theory: 'Chỉ đường: Go straight (Đi thẳng) sau đó (Then) turn right (rẽ phải).' },
+            { id: 20, type: 'reorder', task: 'Task 3. Put the words in order.', words: 'How/do/you/go/to/the/library?', correct: 'How do you go to the library?', theory: 'Hỏi phương tiện: How + do you go to + địa điểm?' },
+            { id: 21, type: 'reorder', task: 'Task 3. Put the words in order.', words: 'I/go/to/the/swimming/pool/by/taxi/with/my/dad.', correct: 'I go to the swimming pool by taxi with my dad.', theory: 'Đi bằng phương tiện gì dùng "by" (by taxi).' },
+            { id: 22, type: 'reorder', task: 'Task 3. Put the words in order.', words: 'Is/Mr.Nam/tall/or/short?/He/is/short.', correct: 'Is Mr.Nam tall or short? He is short.', theory: 'Câu hỏi lựa chọn với "or": Is + S + adj1 + or + adj2?' },
+            { id: 23, type: 'reorder', task: 'Task 3. Put the words in order.', words: 'My/grandmother/is/old/and/weak.', correct: 'My grandmother is old and weak.', theory: 'Mô tả người: S + be + tính từ 1 + and + tính từ 2.' },
+            { id: 24, type: 'reorder', task: 'Task 3. Put the words in order.', words: 'My/friend/doesn\'t/have/big/ears./He/has/small/ears.', correct: 'My friend doesn\'t have big ears. He has small ears.', theory: 'Câu phủ định với have: doesn\'t have + Noun.' },
+            { id: 25, type: 'reorder', task: 'Task 3. Put the words in order.', words: 'My/mum/has/big/eyes.', correct: 'My mum has big eyes.', theory: 'Sở hữu (Cơ thể): S + has + tính từ + bộ phận.' },
+            { id: 26, type: 'reorder', task: 'Task 3. Put the words in order.', words: 'Does/your/sister/have/long/blond/hair?', correct: 'Does your sister have long blond hair?', theory: 'Trật tự tính từ miêu tả tóc: Kích thước (long) -> Màu sắc (blond).' },
+            { id: 27, type: 'reorder', task: 'Task 3. Put the words in order.', words: 'Minh/has/long/straight/black/hair.', correct: 'Minh has long straight black hair.', theory: 'Trật tự tính từ: Kích thước (long) -> Hình dáng (straight) -> Màu sắc (black).' },
+            { id: 28, type: 'reorder', task: 'Task 3. Put the words in order.', words: 'What/does/Alfie/look/like?/He/is/young/and/handsome.', correct: 'What does Alfie look like? He is young and handsome.', theory: 'Hỏi ngoại hình: What does + S + look like?' },
+
+            // TASK 4: MULTIPLE CHOICE
+            { id: 29, type: 'mcq', task: 'Task 4. Circle the correct answer.', q: 'What .................. that sign mean? | A. do | B. does | C. is | D. are', correct: 'B. does', theory: 'Chủ ngữ "that sign" (số ít) nên cần mượn trợ động từ "does".' },
+            { id: 30, type: 'mcq', task: 'Task 4. Circle the correct answer.', q: 'It .................. "Turn left". | A. mean | B. meaning | C. means | D. to mean', correct: 'C. means', theory: 'Chủ ngữ "It" là ngôi 3 số ít, động từ thêm "s" -> means.' },
+            { id: 31, type: 'mcq', task: 'Task 4. Circle the correct answer.', q: '.................. is the stadium? It\'s opposite the park. | A. How old | B. Where | C. What | D. How', correct: 'B. Where', theory: 'Câu trả lời chỉ vị trí (opposite) nên câu hỏi phải là "Where" (ở đâu).' },
+            { id: 32, type: 'mcq', task: 'Task 4. Circle the correct answer.', q: 'The coffee shop is .................. to the studio. | A. near | B. in front | C. next | D. behind', correct: 'C. next', theory: 'Chỉ có từ "next" đi liền với "to" để tạo thành cụm từ chỉ vị trí (next to).' },
+            { id: 33, type: 'mcq', task: 'Task 4. Circle the correct answer.', q: 'I go to the library .................. foot. | A. by | B. on | C. in | D. to', correct: 'B. on', theory: 'Cụm từ cố định: on foot (đi bộ).' },
+            { id: 34, type: 'mcq', task: 'Task 4. Circle the correct answer.', q: 'She goes to the market .................. motorbike. | A. in | B. by | C. with | D. on', correct: 'B. by', theory: 'Đi bằng phương tiện giao thông dùng giới từ "by" (ngoại trừ on foot).' },
+            { id: 35, type: 'mcq', task: 'Task 4. Circle the correct answer.', q: 'Is your father big .................. slim? | A. and | B. or | C. but | D. on', correct: 'B. or', theory: 'Trong câu hỏi lựa chọn giữa 2 tính từ đối lập, ta dùng "or" (hay là).' },
+            { id: 36, type: 'mcq', task: 'Task 4. Circle the correct answer.', q: 'My friend doesn\'t have .................. | A. big nose | B. a big nose | C. a nose big | D. nose big', correct: 'B. a big nose', theory: '"nose" (chiếc mũi) là danh từ đếm được số ít nên cần mạo từ "a". Tính từ (big) đứng trước danh từ.' },
+            { id: 37, type: 'mcq', task: 'Task 4. Circle the correct answer.', q: 'My grandmother has .................. hair. | A. curly short gray | B. gray curly short | C. short curly gray | D. short gray curly', correct: 'C. short curly gray', theory: 'Trật tự tính từ: Kích thước (short) -> Hình dáng (curly) -> Màu sắc (gray).' },
+            { id: 38, type: 'mcq', task: 'Task 4. Circle the correct answer.', q: 'What .................. your sister look like? | A. do | B. does | C. is | D. are', correct: 'B. does', theory: 'Hỏi ngoại hình: What does + S (số ít) + look like?' },
+            { id: 39, type: 'mcq', task: 'Task 4. Circle the correct answer.', q: 'My father .................. weak. He is strong. | A. am not | B. aren\'t | C. isn\'t | D. doesn\'t', correct: 'C. isn\'t', theory: '"weak" là tính từ, chủ ngữ "My father" cần tobe "isn\'t".' },
+
+            // TASK 6: FIND AND CORRECT MISTAKE
+            { id: 40, type: 'input', task: 'Task 6. Underline a mistake and correct it. (Sửa lỗi sai trong câu)', q: 'Câu sai: What does that signs mean?', correct: 'What does that sign mean?', theory: 'Từ "that" đi với danh từ số ít, nên "signs" phải bỏ "s" thành "sign".' },
+            { id: 41, type: 'input', task: 'Task 6. Underline a mistake and correct it.', q: 'Câu sai: The bookstore is in front to the coffee shop.', correct: 'The bookstore is in front of the coffee shop.', theory: 'Cụm từ chỉ vị trí đúng là "in front OF" (phía trước), không phải "in front to".' },
+            { id: 42, type: 'input', task: 'Task 6. Underline a mistake and correct it.', q: 'Câu sai: Tung and Nam is playing soccer at the soccer field.', correct: 'Tung and Nam are playing soccer at the soccer field.', theory: 'Chủ ngữ "Tung and Nam" là 2 người (số nhiều) nên dùng tobe là "are".' },
+            { id: 43, type: 'input', task: 'Task 6. Underline a mistake and correct it.', q: 'Câu sai: How does she goes to the swimming pool?', correct: 'How does she go to the swimming pool?', theory: 'Trong câu hỏi đã có trợ động từ "does" thì động từ chính "go" phải giữ nguyên thể.' },
+            { id: 44, type: 'input', task: 'Task 6. Underline a mistake and correct it.', q: 'Câu sai: He doesn\'t has small ears.', correct: 'He doesn\'t have small ears.', theory: 'Sau trợ động từ "doesn\'t", động từ chính phải trở về nguyên thể là "have".' },
+            { id: 45, type: 'input', task: 'Task 6. Underline a mistake and correct it.', q: 'Câu sai: Is your grandpa strong and weak?', correct: 'Is your grandpa strong or weak?', theory: 'Câu hỏi lựa chọn giữa hai tính từ trái nghĩa thì phải dùng "or" (hoặc/hay là).' },
+            { id: 46, type: 'input', task: 'Task 6. Underline a mistake and correct it.', q: 'Câu sai: Does your sister have straight long hair?', correct: 'Does your sister have long straight hair?', theory: 'Trật tự tính từ chuẩn: Kích thước (long) phải đứng trước Hình dáng (straight).' },
+            { id: 47, type: 'input', task: 'Task 6. Underline a mistake and correct it.', q: 'Câu sai: What does you brother look like?', correct: 'What does your brother look like?', theory: 'Chủ ngữ ở đây là "anh trai của bạn", phải dùng tính từ sở hữu "your".' },
+
+            // TASK 7: READ AND FILL / YES NO
+            {
+                id: 48, type: 'fill', task: 'Task 7. Complete the missing words.',
+                reading: "My name is Tony. I live in a big (1) in England. There are many places in my city. The library is in front (2) the park. There are a lot of books there. I often go to the library to read books. The zoo is (3) to the skate park. There are lots of animals at the zoo: tigers, pandas, (4), elephants, ... I go to the zoo at the weekend with my (5). The animals are so cute.",
+                q: 'Điền từ vào ô trống (1). Từ cho sẵn: of, lions, father, city, next', correct: 'city', options: ['of', 'lions', 'father', 'city', 'next'], theory: 'Tôi sống trong một "thành phố" (city) lớn ở Anh.'
+            },
+            { id: 49, type: 'fill', task: 'Task 7. Complete the missing words.', reading: "My name is Tony...", q: 'Điền từ vào ô (2).', correct: 'of', options: ['of', 'lions', 'father', 'city', 'next'], theory: 'Cụm giới từ in front "of" (phía trước).' },
+            { id: 50, type: 'fill', task: 'Task 7. Complete the missing words.', reading: "My name is Tony...", q: 'Điền từ vào ô (3).', correct: 'next', options: ['of', 'lions', 'father', 'city', 'next'], theory: 'Đi kèm với "to" chỉ vị trí là "next" (next to).' },
+            { id: 51, type: 'fill', task: 'Task 7. Complete the missing words.', reading: "My name is Tony...", q: 'Điền từ vào ô (4).', correct: 'lions', options: ['of', 'lions', 'father', 'city', 'next'], theory: 'Đoạn này đang liệt kê các con vật -> lions (những con sư tử).' },
+            { id: 52, type: 'fill', task: 'Task 7. Complete the missing words.', reading: "My name is Tony...", q: 'Điền từ vào ô (5).', correct: 'father', options: ['of', 'lions', 'father', 'city', 'next'], theory: 'Đi chơi cùng "bố" -> father.' },
+            
+            // Task 7: YES / NO
+            { id: 53, type: 'mcq', task: 'Task 7. Write Yes or No.', reading: "My name is Tony...", q: 'Tony lives in a small city.', correct: 'No', options: ['Yes', 'No'], theory: 'Câu 2 bài đọc ghi: "I live in a BIG city".' },
+            { id: 54, type: 'mcq', task: 'Task 7. Write Yes or No.', reading: "My name is Tony...", q: 'The library is behind the park.', correct: 'No', options: ['Yes', 'No'], theory: 'Trong bài ghi "The library is IN FRONT OF the park".' },
+            { id: 55, type: 'mcq', task: 'Task 7. Write Yes or No.', reading: "My name is Tony...", q: 'He often goes to the library to read books.', correct: 'Yes', options: ['Yes', 'No'], theory: 'Khớp hoàn toàn với câu trong bài.' },
+            { id: 56, type: 'mcq', task: 'Task 7. Write Yes or No.', reading: "My name is Tony...", q: 'The zoo is next to the skate park.', correct: 'Yes', options: ['Yes', 'No'], theory: 'Khớp hoàn toàn với câu trong bài (sau khi đã điền từ next).' },
+            { id: 57, type: 'mcq', task: 'Task 7. Write Yes or No.', reading: "My name is Tony...", q: 'Tony goes to the zoo on Mondays.', correct: 'No', options: ['Yes', 'No'], theory: 'Trong bài ghi cậu ấy đi sở thú vào "at the weekend" (cuối tuần), không phải thứ Hai.' },
+
+            // TASK 8: READ AND ANSWER (Converted to MCQ for kids UX)
+            {
+                id: 58, type: 'mcq', task: 'Task 8. Read and answer the questions.',
+                reading: "Hi. My name is Quyen. I am nine years old. I am big and weak. There are four people in my family. My father is 36 years old. He is tall and strong. My mother is 34 years old. She is tall and slim. My sister is 5 years old. She is slim and short.",
+                q: 'What\'s her name?', options: ['A. Her name is Tony.', 'B. Her name is Quyen.'], correct: 'B. Her name is Quyen.', theory: 'Câu đầu tiên: "My name is Quyen".'
+            },
+            { id: 59, type: 'mcq', task: 'Task 8. Read and answer the questions.', reading: "Hi. My name is Quyen...", q: 'How does Quyen look like?', options: ['A. She is big and weak.', 'B. She is big and strong.'], correct: 'A. She is big and weak.', theory: 'Câu thứ ba trong bài: "I am big and weak."' },
+            { id: 60, type: 'mcq', task: 'Task 8. Read and answer the questions.', reading: "Hi. My name is Quyen...", q: 'How old is her father?', options: ['A. He is 34 years old.', 'B. He is 36 years old.'], correct: 'B. He is 36 years old.', theory: 'Bài đọc viết: "My father is 36 years old."' },
+            { id: 61, type: 'mcq', task: 'Task 8. Read and answer the questions.', reading: "Hi. My name is Quyen...", q: 'Is her father strong or weak?', options: ['A. He is strong.', 'B. He is weak.'], correct: 'A. He is strong.', theory: 'Mô tả về bố: "He is tall and strong."' },
+            { id: 62, type: 'mcq', task: 'Task 8. Read and answer the questions.', reading: "Hi. My name is Quyen...", q: 'What does her mother look like?', options: ['A. She is tall and slim.', 'B. She is slim and short.'], correct: 'A. She is tall and slim.', theory: 'Mô tả về mẹ: "She is tall and slim."' }
+        ];
+
+        // --- 2. FORMATTING DATA ---
+        let questions = rawData.map(q => {
+            if (q.type === 'reorder') {
+                // Tách từ theo dấu / 
+                let w = q.words.split('/').map(word => word.trim()).filter(w => w);
+                // Trộn ngẫu nhiên
+                q.shuffledWords = [...w].sort(() => Math.random() - 0.5);
+            }
+            if (q.type === 'mcq') {
+                if (q.q.includes('|')) {
+                    q.options = q.q.split('|').map(o => o.trim());
+                    q.q = "Chọn đáp án đúng:";
+                }
+            }
+            return q;
+        });
+
+        // --- 3. STATE VARIABLES ---
+        let studentName = "";
+        let currentIndex = 0;
+        let stats = { total: questions.length, firstTry: 0, review: 0, done: 0 };
+        let qStatus = new Array(questions.length).fill(0); 
+        let wrongAttempts = new Array(questions.length).fill(0);
+        let finalReportData = [];
+
+        // --- 4. CORE FUNCTIONS ---
+        function startApp() {
+            let nameInput = document.getElementById('studentName').value.trim();
+            if (!nameInput) {
+                alert("Em hãy nhập tên để tiếp tục nhé!");
+                return;
+            }
+            studentName = nameInput;
+            document.getElementById('displayStudentName').innerText = studentName;
+            
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('mainScreen').classList.remove('hidden');
+            
+            initDropdown();
+            renderQuestion(currentIndex);
+        }
+
+        function initDropdown() {
+            let nav = document.getElementById('questionNav');
+            nav.innerHTML = '';
+            for (let i = 0; i < questions.length; i++) {
+                let opt = document.createElement('option');
+                opt.value = i;
+                opt.text = `Câu ${i + 1}`;
+                nav.appendChild(opt);
+            }
+        }
+
+        function updateDropdownUI() {
+            let nav = document.getElementById('questionNav');
+            for (let i = 0; i < questions.length; i++) {
+                let text = `Câu ${i + 1}`;
+                if (qStatus[i] > 0) text += ' ✅';
+                nav.options[i].text = text;
+            }
+            nav.value = currentIndex;
+        }
+
+        function jumpToQuestion() {
+            currentIndex = parseInt(document.getElementById('questionNav').value);
+            renderQuestion(currentIndex);
+        }
+
+        function renderQuestion(index) {
+            let q = questions[index];
+            updateDropdownUI();
+            
+            document.getElementById('taskTitle').innerText = q.task;
+            
+            let readSec = document.getElementById('readingSection');
+            if (q.reading) {
+                readSec.innerHTML = q.reading;
+                readSec.classList.remove('hidden');
+            } else {
+                readSec.classList.add('hidden');
+            }
+
+            document.getElementById('questionText').innerText = q.q;
+            
+            let area = document.getElementById('inputArea');
+            area.innerHTML = '';
+
+            let btnCheck = document.getElementById('checkBtn');
+            let btnNext = document.getElementById('nextBtn');
+            let btnFinish = document.getElementById('finishBtn');
+
+            btnCheck.classList.remove('hidden');
+            btnNext.classList.add('hidden');
+            btnFinish.classList.add('hidden');
+
+            if (qStatus[index] > 0) {
+                btnCheck.classList.add('hidden');
+                checkCompletion() ? btnFinish.classList.remove('hidden') : btnNext.classList.remove('hidden');
+                
+                area.innerHTML = `<div class="bg-green-100 p-4 rounded-xl border-2 border-green-400 text-green-700 font-bold text-xl text-center">
+                    🎉 Em đã làm đúng câu này! <br> Đáp án: ${q.correct}
+                </div>`;
+                return;
+            }
+
+            if (q.type === 'mcq' || q.type === 'fill') {
+                let gridCls = q.options.length > 2 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1';
+                let html = `<div class="grid ${gridCls} gap-4">`;
+                q.options.forEach((opt, idx) => {
+                    html += `<button onclick="selectMCQ(this, '${opt.replace(/'/g, "\\'")}')" class="btn-option text-left p-4 rounded-xl text-lg font-bold text-gray-700 w-full">${opt}</button>`;
+                });
+                html += `</div>`;
+                area.innerHTML = html;
+                area.dataset.answer = '';
+            } 
+            else if (q.type === 'reorder') {
+                area.innerHTML = `
+                    <div id="answerBox" class="min-h-[80px] p-4 border-4 border-dashed border-blue-300 rounded-2xl bg-blue-50 flex flex-wrap gap-2 items-center mb-6" onclick="returnWord(event)"></div>
+                    <div id="wordBank" class="flex flex-wrap gap-2 p-4 bg-gray-100 rounded-2xl border-2 border-gray-200"></div>
+                `;
+                let bank = document.getElementById('wordBank');
+                q.shuffledWords.forEach(w => {
+                    let span = document.createElement('span');
+                    span.className = 'word-pill bg-white px-4 py-2 rounded-lg border-2 border-gray-300 text-xl font-bold shadow-sm';
+                    span.innerText = w;
+                    span.onclick = () => moveWord(span);
+                    bank.appendChild(span);
+                });
+            }
+            else if (q.type === 'input') {
+                area.innerHTML = `<input type="text" id="textInputBox" placeholder="Gõ lại câu đúng hoàn chỉnh vào đây..." class="w-full text-xl p-4 border-4 border-blue-200 rounded-2xl focus:outline-none focus:border-blue-400 font-bold text-gray-700">`;
+            }
+        }
+
+        function selectMCQ(btn, value) {
+            let btns = document.querySelectorAll('.btn-option');
+            btns.forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            document.getElementById('inputArea').dataset.answer = value;
+        }
+
+        function moveWord(el) {
+            document.getElementById('answerBox').appendChild(el);
+        }
+
+        function returnWord(e) {
+            if(e.target.classList.contains('word-pill')){
+                document.getElementById('wordBank').appendChild(e.target);
+            }
+        }
+
+        // --- 5. LOGIC KIỂM TRA ---
+        function cleanString(str) {
+            return str.toLowerCase().replace(/[.,?]/g, '').replace(/\s+/g, ' ').trim();
+        }
+
+        function checkAnswer() {
+            let q = questions[currentIndex];
+            let userAnswer = '';
+
+            if (q.type === 'mcq' || q.type === 'fill') {
+                userAnswer = document.getElementById('inputArea').dataset.answer;
+                if (!userAnswer) return showCustomAlert('Chưa chọn đáp án!', 'Em hãy chọn 1 đáp án trước khi bấm Kiểm tra nhé.', 'error');
+            } 
+            else if (q.type === 'reorder') {
+                let words = Array.from(document.getElementById('answerBox').children).map(el => el.innerText);
+                if (words.length === 0) return showCustomAlert('Khoan đã!', 'Em chưa ghép từ nào cả.', 'error');
+                userAnswer = words.join(' ');
+            }
+            else if (q.type === 'input') {
+                userAnswer = document.getElementById('textInputBox').value.trim();
+                if (!userAnswer) return showCustomAlert('Trống rồi!', 'Em hãy gõ câu trả lời vào ô nhé.', 'error');
+            }
+
+            let isCorrect = false;
+            
+            if(q.type === 'reorder' || q.type === 'input') {
+                 // Dọn dẹp khoảng trắng, dấu câu để so khớp tốt nhất
+                 isCorrect = cleanString(userAnswer) === cleanString(q.correct);
+            } else {
+                 isCorrect = userAnswer === q.correct;
+            }
+
+            if (isCorrect) {
+                handleCorrect();
+            } else {
+                handleWrong(userAnswer);
+            }
+        }
+
+        function handleCorrect() {
+            let q = questions[currentIndex];
+            
+            if (wrongAttempts[currentIndex] === 0) {
+                qStatus[currentIndex] = 1;
+                stats.firstTry++;
+            } else {
+                qStatus[currentIndex] = 2;
+            }
+            stats.done = qStatus.filter(s => s > 0).length;
+            updateStatsUI();
+
+            showCustomAlert('CHÍNH XÁC! 🎉', 'Giỏi quá! Em đã làm đúng câu này rồi.', 'success', q.theory);
+
+            document.getElementById('checkBtn').classList.add('hidden');
+            if (checkCompletion()) {
+                document.getElementById('finishBtn').classList.remove('hidden');
+            } else {
+                document.getElementById('nextBtn').classList.remove('hidden');
+            }
+        }
+
+        function handleWrong(userAnswer) {
+            let q = questions[currentIndex];
+            wrongAttempts[currentIndex]++;
+            
+            if (wrongAttempts[currentIndex] === 1) {
+                stats.review++; 
+                finalReportData.push({
+                    qIndex: currentIndex,
+                    questionText: q.task + (q.q !== "Chọn đáp án đúng:" ? (" - " + q.q) : ""),
+                    wrong: userAnswer,
+                    correct: q.correct
+                });
+            }
+            updateStatsUI();
+            showCustomAlert('CỐ LÊN! SAI MỘT CHÚT RỒI 💡', 'Em hãy đọc kỹ gợi ý phía dưới và thử lại nhé!', 'error', q.theory);
+        }
+
+        function goToNextUnanswered() {
+            closeModal();
+            for (let i = currentIndex + 1; i < questions.length; i++) {
+                if (qStatus[i] === 0) {
+                    currentIndex = i;
+                    renderQuestion(currentIndex);
+                    return;
+                }
+            }
+            for (let i = 0; i < currentIndex; i++) {
+                if (qStatus[i] === 0) {
+                    currentIndex = i;
+                    renderQuestion(currentIndex);
+                    return;
+                }
+            }
+        }
+
+        function checkCompletion() {
+            return stats.done === stats.total;
+        }
+
+        function updateStatsUI() {
+            document.getElementById('progressText').innerText = `${stats.done}/${stats.total}`;
+            document.getElementById('firstTryCount').innerText = stats.firstTry;
+            document.getElementById('reviewCount').innerText = stats.review;
+            
+            let percent = (stats.done / stats.total) * 100;
+            document.getElementById('progressBar').style.width = percent + '%';
+        }
+
+        // --- 6. BÁO CÁO & POPUP ---
+        function showReport() {
+            document.getElementById('mainScreen').classList.add('hidden');
+            document.getElementById('reportScreen').classList.remove('hidden');
+            document.getElementById('reportScreen').classList.add('flex');
+
+            document.getElementById('reportName').innerText = studentName;
+            document.getElementById('repTotal').innerText = stats.total;
+            document.getElementById('repFirstTry').innerText = stats.firstTry;
+            document.getElementById('repReview').innerText = stats.review;
+
+            let tbody = document.getElementById('reportTableBody');
+            tbody.innerHTML = '';
+            
+            if (finalReportData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" class="p-6 text-center text-green-600 font-bold text-xl">Xuất sắc! Em không sai câu nào cả. 🌟</td></tr>`;
+            } else {
+                finalReportData.forEach(item => {
+                    tbody.innerHTML += `
+                        <tr class="border-b">
+                            <td class="p-3 bg-gray-50">${item.questionText}</td>
+                            <td class="p-3 text-red-600 font-bold bg-red-50">${item.wrong}</td>
+                            <td class="p-3 text-green-600 font-bold bg-green-50">${item.correct}</td>
+                        </tr>
+                    `;
+                });
+            }
+        }
+
+        function showCustomAlert(title, message, type, theory = '') {
+            const modal = document.getElementById('customModal');
+            const box = document.getElementById('modalBox');
+            const icon = document.getElementById('modalIcon');
+            const mTitle = document.getElementById('modalTitle');
+            const mMsg = document.getElementById('modalMessage');
+            const mTheory = document.getElementById('modalTheory');
+            const mBtn = document.getElementById('modalBtn');
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                box.classList.remove('scale-95');
+            }, 10);
+
+            mTitle.innerText = title;
+            mMsg.innerText = message;
+            
+            if (theory) {
+                mTheory.innerText = "📚 Lý thuyết / Hướng dẫn: " + theory;
+                mTheory.classList.remove('hidden');
+            } else {
+                mTheory.classList.add('hidden');
+            }
+
+            if (type === 'success') {
+                icon.innerText = '✅';
+                mTitle.className = 'text-3xl font-black mb-4 text-green-600';
+                mBtn.className = 'w-full text-white text-xl font-black py-4 rounded-xl shadow-md transition-all bg-green-500 hover:bg-green-600';
+                mBtn.innerText = checkCompletion() ? 'XEM BÁO CÁO' : 'CÂU TIẾP THEO';
+                mBtn.onclick = () => { closeModal(); checkCompletion() ? showReport() : goToNextUnanswered(); };
+            } else {
+                icon.innerText = '❌';
+                mTitle.className = 'text-3xl font-black mb-4 text-red-600';
+                mBtn.className = 'w-full text-white text-xl font-black py-4 rounded-xl shadow-md transition-all bg-red-500 hover:bg-red-600';
+                mBtn.innerText = 'THỬ LẠI NGAY';
+                mBtn.onclick = closeModal;
+            }
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('customModal');
+            const box = document.getElementById('modalBox');
+            modal.classList.add('opacity-0');
+            box.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+    </script>
+</body>
+</html>
